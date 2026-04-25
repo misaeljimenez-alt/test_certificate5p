@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google" content="notranslate">
+    <title>English Proficiency Exam A1</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- HTML2PDF for PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* Custom Animations */
+        @keyframes spin-slow {
+            100% { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 20s linear infinite;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Hide clock when not active */
+        .clock-hidden {
+            transform: translateY(150%);
+            opacity: 0;
+        }
+
+        /* --- STRICT ANTI-COPY / PASTE / SELECT CSS --- */
+        body {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        input[type="text"] {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        /* Print Styles */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0mm;
+            }
+            body, html {
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                height: 100%;
+                background-color: white !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .print\:hidden {
+                display: none !important;
+            }
+            #app > div {
+                padding: 0 !important;
+                margin: 0 !important;
+                min-height: 0 !important;
+                background-color: white !important;
+            }
+            /* Eliminamos transformaciones al imprimir para que use el tamaño real */
+            #certificate-content {
+                transform: scale(1) !important;
+                transform-origin: top left !important;
+                margin: 0 auto !important;
+                box-shadow: none !important;
+            }
+            .cert-wrapper {
+                height: 1123px !important;
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 font-sans overflow-x-hidden">
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+    <!-- Floating Clock -->
+    <div id="floating-clock" class="fixed bottom-8 right-8 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)] flex items-center space-x-3 px-6 py-4 rounded-full font-mono font-bold text-xl z-50 border-4 transition-all duration-500 clock-hidden bg-white text-slate-400 border-slate-200">
+        <i data-lucide="clock" id="clock-icon" class="w-6 h-6"></i>
+        <span id="clock-time">00:00</span>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app"></div>
+
+    <script>
+        // --- STRICT GLOBAL ANTI-COPY/PASTE LISTENERS ---
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        ['copy', 'cut', 'paste', 'drop'].forEach(evt => {
+            document.addEventListener(evt, e => e.preventDefault());
+        });
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a'].includes(e.key.toLowerCase())) {
+                e.preventDefault();
+            }
+        });
+
+        // --- EXTENDED QUESTION BANK (A1 Level) ---
+        // The system will randomly pick 30 of these for every student.
+        const FULL_QUESTION_BANK = [
+            // Topic: Used To (40 Questions)
+            { id: 1, type: "multiple-choice", topic: "Used To", text: "I ________ ride a bike to school when I was ten.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "am used to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "We are talking about a past habit affirmative." },
+            { id: 2, type: "multiple-choice", topic: "Used To", text: "She didn't ________ like olives, but now she loves them.", options: [ { text: "use to", isCorrect: true }, { text: "used to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "used", isCorrect: false } ], hint: "After 'didn't', the verb goes in its base form." },
+            { id: 3, type: "fill-in", topic: "Used To", text: "________ you use to play video games when you were younger?", correctAnswers: ["Did"], hint: "Auxiliary verb for questions in the past simple." },
+            { id: 4, type: "multiple-choice", topic: "Used To", text: "My brother ________ have short hair, but now it's very long.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "was used to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 5, type: "fill-in", topic: "Used To", text: "They didn't ________ (use) to travel much before they won the lottery.", correctAnswers: ["use"], hint: "Negative sentence, so drop the 'd'." },
+            { id: 6, type: "multiple-choice", topic: "Used To", text: "What did you ________ do on weekends when you were a child?", options: [ { text: "use to", isCorrect: true }, { text: "used to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Question form uses the base form after 'did'." },
+            { id: 7, type: "multiple-choice", topic: "Used To", text: "We ________ live in an apartment, but now we have a house.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "are used to", isCorrect: false }, { text: "used", isCorrect: false } ], hint: "Affirmative sentence in the past." },
+            { id: 8, type: "fill-in", topic: "Used To", text: "He ________ (use) to be very shy, but now he is very outgoing.", correctAnswers: ["used"], hint: "Affirmative sentence requires the 'd' at the end." },
+            { id: 9, type: "multiple-choice", topic: "Used To", text: "Did she ________ work in a hospital?", options: [ { text: "use to", isCorrect: true }, { text: "used to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "use", isCorrect: false } ], hint: "Remember the auxiliary 'did' takes the past tense away from the main verb." },
+            { id: 10, type: "multiple-choice", topic: "Used To", text: "I ________ drink coffee, but now I drink it every morning.", options: [ { text: "didn't use to", isCorrect: true }, { text: "didn't used to", isCorrect: false }, { text: "not used to", isCorrect: false }, { text: "don't use to", isCorrect: false } ], hint: "Negative past habit." },
+            { id: 11, type: "fill-in", topic: "Used To", text: "There ________ (use) to be a cinema here, but it closed down.", correctAnswers: ["used"], hint: "Affirmative existence in the past." },
+            { id: 12, type: "multiple-choice", topic: "Used To", text: "My parents ________ listen to the radio a lot.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "are use to", isCorrect: false }, { text: "used", isCorrect: false } ], hint: "Past habit." },
+            { id: 13, type: "multiple-choice", topic: "Used To", text: "Where did you ________ live before moving to this city?", options: [ { text: "use to", isCorrect: true }, { text: "used to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Question form." },
+            { id: 14, type: "multiple-choice", topic: "Used To", text: "I ________ like vegetables when I was a kid.", options: [ { text: "didn't use to", isCorrect: true }, { text: "didn't used to", isCorrect: false }, { text: "don't use to", isCorrect: false }, { text: "not used to", isCorrect: false } ], hint: "Negative past habit." },
+            { id: 15, type: "fill-in", topic: "Used To", text: "________ they use to go to the beach every summer?", correctAnswers: ["Did"], hint: "Auxiliary verb for past questions." },
+            { id: 16, type: "multiple-choice", topic: "Used To", text: "He ________ smoke, but he quit last year.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "is used to", isCorrect: false }, { text: "used", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 17, type: "multiple-choice", topic: "Used To", text: "We ________ play in the park after school.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "using to", isCorrect: false }, { text: "were used to", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 18, type: "fill-in", topic: "Used To", text: "She didn't ________ (use) to have a car.", correctAnswers: ["use"], hint: "Base form after didn't." },
+            { id: 19, type: "multiple-choice", topic: "Used To", text: "Did they ________ live in New York?", options: [ { text: "use to", isCorrect: true }, { text: "used to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Question form requires base verb." },
+            { id: 20, type: "multiple-choice", topic: "Used To", text: "My dad ________ work in a bank.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "is used to", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 21, type: "fill-in", topic: "Used To", text: "I ________ (use) to read comics, but now I read novels.", correctAnswers: ["used"], hint: "Affirmative past habit needs 'd'." },
+            { id: 22, type: "multiple-choice", topic: "Used To", text: "Did your sister ________ wear glasses?", options: [ { text: "use to", isCorrect: true }, { text: "used to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Question form requires base verb." },
+            { id: 23, type: "multiple-choice", topic: "Used To", text: "They ________ be friends, but now they are.", options: [ { text: "didn't use to", isCorrect: true }, { text: "didn't used to", isCorrect: false }, { text: "not used to", isCorrect: false }, { text: "don't use to", isCorrect: false } ], hint: "Negative past habit." },
+            { id: 24, type: "fill-in", topic: "Used To", text: "What games did you ________ (use) to play?", correctAnswers: ["use"], hint: "Question form requires base verb." },
+            { id: 25, type: "multiple-choice", topic: "Used To", text: "I ________ hate waking up early.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "using to", isCorrect: false }, { text: "am used to", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 26, type: "multiple-choice", topic: "Used To", text: "She ________ sing in a choir.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "is used to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 27, type: "fill-in", topic: "Used To", text: "We didn't ________ (use) to study together.", correctAnswers: ["use"], hint: "Base form after didn't." },
+            { id: 28, type: "multiple-choice", topic: "Used To", text: "Did he ________ play the guitar?", options: [ { text: "use to", isCorrect: true }, { text: "used to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Question form requires base verb." },
+            { id: 29, type: "multiple-choice", topic: "Used To", text: "My grandmother ________ bake cookies every Sunday.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "was used to", isCorrect: false }, { text: "used", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 30, type: "fill-in", topic: "Used To", text: "I didn't ________ (use) to understand English, but now I do.", correctAnswers: ["use"], hint: "Base form after didn't." },
+            { id: 31, type: "multiple-choice", topic: "Used To", text: "Where did you ________ go on holiday?", options: [ { text: "use to", isCorrect: true }, { text: "used to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Question form requires base verb." },
+            { id: 32, type: "multiple-choice", topic: "Used To", text: "People ________ write letters, but now they send emails.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "are used to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 33, type: "fill-in", topic: "Used To", text: "I ________ (use) to have a pet dog named Max.", correctAnswers: ["used"], hint: "Affirmative past habit needs 'd'." },
+            { id: 34, type: "multiple-choice", topic: "Used To", text: "Did it ________ snow here in winter?", options: [ { text: "use to", isCorrect: true }, { text: "used to", isCorrect: false }, { text: "uses to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Question form requires base verb." },
+            { id: 35, type: "multiple-choice", topic: "Used To", text: "He ________ exercise much.", options: [ { text: "didn't use to", isCorrect: true }, { text: "didn't used to", isCorrect: false }, { text: "not used to", isCorrect: false }, { text: "doesn't use to", isCorrect: false } ], hint: "Negative past habit." },
+            { id: 36, type: "fill-in", topic: "Used To", text: "We ________ (use) to watch cartoons on Saturday mornings.", correctAnswers: ["used"], hint: "Affirmative past habit needs 'd'." },
+            { id: 37, type: "multiple-choice", topic: "Used To", text: "My teacher ________ give us a lot of homework.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "was used to", isCorrect: false }, { text: "used", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 38, type: "multiple-choice", topic: "Used To", text: "I ________ be afraid of the dark.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "am used to", isCorrect: false }, { text: "using to", isCorrect: false } ], hint: "Affirmative past habit." },
+            { id: 39, type: "fill-in", topic: "Used To", text: "Did you ________ (use) to like school?", correctAnswers: ["use"], hint: "Question form requires base verb." },
+            { id: 40, type: "multiple-choice", topic: "Used To", text: "They ________ own a restaurant in the city center.", options: [ { text: "used to", isCorrect: true }, { text: "use to", isCorrect: false }, { text: "are used to", isCorrect: false }, { text: "used", isCorrect: false } ], hint: "Affirmative past habit." }
+        ];
+
+        // --- GLOBAL STATE ---
+        let state = {
+            student: { name: '', section: '5A', level: 'Primaria' },
+            examQuestions: [],
+            answers: {},
+            timer: 0,
+            timerRunning: false,
+            scoreData: null,
+            clientIp: 'Fetching...',
+            certCode: '',
+            dataSaved: false
+        };
+        let timerInterval = null;
+
+        // Fetch IP
+        fetch('https://api.ipify.org?format=json')
+            .then(res => res.json())
+            .then(data => state.clientIp = data.ip)
+            .catch(() => state.clientIp = '192.168.1.1 (Local)');
+
+        // --- UTILITIES ---
+        const shuffleArray = (array) => {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        };
+
+        const formatTime = (seconds) => {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        };
+
+        const getPeruvianGrade = (scoreOutOf20) => {
+            if (scoreOutOf20 >= 18) return { grade: 'AD', label: 'Logro Destacado', color: 'text-green-600', bg: 'bg-green-100', border: 'border-green-500' };
+            if (scoreOutOf20 >= 14) return { grade: 'A', label: 'Logro Esperado', color: 'text-blue-600', bg: 'bg-blue-100', border: 'border-blue-500' };
+            if (scoreOutOf20 >= 11) return { grade: 'B', label: 'En Proceso', color: 'text-yellow-600', bg: 'bg-yellow-100', border: 'border-yellow-500' };
+            return { grade: 'C', label: 'En Inicio', color: 'text-red-600', bg: 'bg-red-100', border: 'border-red-500' };
+        };
+
+        // Simple cryptographic hash
+        function hashCode(str) {
+            let hash = 0;
+            for (let i = 0, len = str.length; i < len; i++) {
+                let chr = str.charCodeAt(i);
+                hash = (hash << 5) - hash + chr;
+                hash |= 0;
+            }
+            return hash;
+        }
+
+        // --- CORE LOGIC ---
+        function startExam(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('studentName').value;
+            const sectionSelect = document.getElementById('studentSection').value;
+
+            if (!nameInput.trim()) {
+                alert("Please enter your full name.");
+                return;
+            }
+
+            state.student.name = nameInput;
+            state.student.section = sectionSelect;
+
+            try {
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(err => console.warn(err));
+                }
+            } catch (err) {}
+
+            // The system will randomly pick 30 questions out of the bank.
+            const selectedQuestions = shuffleArray(FULL_QUESTION_BANK).slice(0, 30);
+            
+            state.examQuestions = selectedQuestions.map(q => {
+                if (q.type === 'multiple-choice') {
+                    return { ...q, options: shuffleArray(q.options) };
+                }
+                return { ...q }; 
+            });
+            
+            state.answers = {};
+            state.timer = 0;
+            state.timerRunning = false;
+            state.certCode = `CERT-${Math.random().toString(36).substring(2, 8).toUpperCase()}-${new Date().getFullYear()}`;
+            state.dataSaved = false;
+
+            document.getElementById('app').innerHTML = renderExamHTML();
+            lucide.createIcons();
+            
+            const clockEl = document.getElementById('floating-clock');
+            clockEl.classList.remove('clock-hidden');
+            document.getElementById('clock-time').innerText = "00:00";
+            
+            attachExamListeners();
+            window.scrollTo(0, 0);
+
+            setTimeout(() => {
+                window.addEventListener('scroll', handleInteraction, { once: true });
+                window.addEventListener('wheel', handleInteraction, { once: true });
+                window.addEventListener('touchmove', handleInteraction, { once: true });
+                window.addEventListener('keydown', handleInteraction, { once: true });
+            }, 500); 
+        }
+
+        function handleInteraction() {
+            if (!state.timerRunning) {
+                state.timerRunning = true;
+                const clockEl = document.getElementById('floating-clock');
+                clockEl.classList.remove('bg-white', 'text-slate-400', 'border-slate-200');
+                clockEl.classList.add('bg-slate-900', 'text-white', 'border-blue-500', 'scale-105');
+                document.getElementById('clock-icon').classList.add('text-blue-400', 'animate-pulse');
+
+                timerInterval = setInterval(() => {
+                    state.timer++;
+                    document.getElementById('clock-time').innerText = formatTime(state.timer);
+                }, 1000);
+            }
+        }
+
+        function selectAnswer(questionId, optionIndex, labelElement) {
+            handleInteraction();
+            state.answers[questionId] = optionIndex;
+            
+            const container = document.getElementById(`q-container-${questionId}`);
+            const allLabels = container.querySelectorAll('.option-label');
+            allLabels.forEach(lbl => {
+                lbl.classList.remove('border-blue-500', 'bg-blue-50', 'ring-1', 'ring-blue-500');
+                lbl.classList.add('border-slate-200', 'hover:bg-slate-50');
+            });
+
+            labelElement.classList.remove('border-slate-200', 'hover:bg-slate-50');
+            labelElement.classList.add('border-blue-500', 'bg-blue-50', 'ring-1', 'ring-blue-500');
+        }
+
+        window.handleFillInChange = function(questionId, value) {
+            handleInteraction();
+            state.answers[questionId] = value;
+        }
+
+        function toggleHint(questionId, btnElement) {
+            handleInteraction();
+            const hintDiv = document.getElementById(`hint-${questionId}`);
+            if (hintDiv.classList.contains('hidden')) {
+                hintDiv.classList.remove('hidden');
+                btnElement.classList.remove('bg-slate-100', 'text-slate-400');
+                btnElement.classList.add('bg-yellow-100', 'text-yellow-600');
+            } else {
+                hintDiv.classList.add('hidden');
+                btnElement.classList.add('bg-slate-100', 'text-slate-400');
+                btnElement.classList.remove('bg-yellow-100', 'text-yellow-600');
+            }
+        }
+
+        function finishExam() {
+            state.timerRunning = false;
+            clearInterval(timerInterval);
+            
+            const clockEl = document.getElementById('floating-clock');
+            clockEl.classList.add('clock-hidden');
+
+            try {
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(err => console.warn(err));
+                }
+            } catch (err) {}
+
+            let correctCount = 0;
+            const errors = [];
+
+            state.examQuestions.forEach(q => {
+                if (q.type === 'multiple-choice') {
+                    const selectedOptionIndex = state.answers[q.id];
+                    const selectedOption = selectedOptionIndex !== undefined ? q.options[selectedOptionIndex] : null;
+                    const correctOption = q.options.find(o => o.isCorrect);
+
+                    if (selectedOption && selectedOption.isCorrect) {
+                        correctCount++;
+                    } else {
+                        errors.push({
+                            question: q.text,
+                            yourAnswer: selectedOption ? selectedOption.text : "No answer provided",
+                            correctAnswer: correctOption.text,
+                            topic: q.topic
+                        });
+                    }
+                } else if (q.type === 'fill-in') {
+                    let selectedAnswer = (state.answers[q.id] || "").trim().replace(/\s+/g, ' ').toLowerCase();
+                    let correctAnswersList = q.correctAnswers.map(ans => ans.toLowerCase());
+
+                    if (correctAnswersList.includes(selectedAnswer)) {
+                        correctCount++;
+                    } else {
+                        errors.push({
+                            question: q.text,
+                            yourAnswer: state.answers[q.id] ? state.answers[q.id].trim() : "No answer provided",
+                            correctAnswer: q.correctAnswers[0],
+                            topic: q.topic
+                        });
+                    }
+                }
+            });
+
+            const totalQuestions = state.examQuestions.length;
+            const scoreOutOf20 = (correctCount / totalQuestions) * 20;
+            const gradeData = getPeruvianGrade(scoreOutOf20);
+            
+            // Generación de Hash de Autorización único y definitivo al finalizar el examen
+            const initials = state.student.name.split(' ').filter(w => w.length > 0).map(n => n[0]).join('').toUpperCase();
+            const secureHash = Math.abs(hashCode(state.certCode + gradeData.grade + Date.now())).toString(16).toUpperCase();
+            const authCode = `AUTH:${initials}-${secureHash.padStart(6, '0')}`;
+
+            state.scoreData = {
+                correct: correctCount,
+                incorrect: totalQuestions - correctCount,
+                total: totalQuestions,
+                rawScore: `${correctCount}/${totalQuestions}`, // Se guarda el puntaje bruto
+                grade: gradeData,
+                errors: errors,
+                time: formatTime(state.timer),
+                authCode: authCode // Se guarda el código Auth generado
+            };
+
+            showResults();
+        }
+
+        function resetApp() {
+            document.getElementById('app').innerHTML = renderRegistrationHTML();
+            lucide.createIcons();
+            stopConfetti();
+        }
+
+        function showCertificate() {
+            document.getElementById('app').innerHTML = renderCertificateHTML();
+            lucide.createIcons();
+            drawSecureGradeCanvas(); 
+            
+            setTimeout(() => {
+                adjustNameFontSize(); 
+                scaleCertificateForScreen(); 
+            }, 100);
+            stopConfetti();
+        }
+
+        function adjustNameFontSize() {
+            const nameEl = document.getElementById('cert-student-name');
+            const containerEl = document.getElementById('cert-name-container');
+            if (nameEl && containerEl) {
+                let size = 56; 
+                nameEl.style.fontSize = size + 'px';
+                
+                const maxAllowedWidth = containerEl.clientWidth - 16; 
+                
+                while (nameEl.scrollWidth > maxAllowedWidth && size > 16) {
+                    size -= 1;
+                    nameEl.style.fontSize = size + 'px';
+                }
+            }
+        }
+
+        function scaleCertificateForScreen() {
+            const wrapper = document.querySelector('.cert-wrapper');
+            const content = document.getElementById('certificate-content');
+            if (!wrapper || !content) return;
+
+            if (!window.matchMedia('print').matches) {
+                const parentWidth = wrapper.parentElement.offsetWidth;
+                const scale = Math.min(1, (parentWidth - 32) / 794); 
+                content.style.transform = `scale(${scale})`;
+                content.style.transformOrigin = 'top center';
+                wrapper.style.height = (1123 * scale) + 'px';
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if(document.getElementById('certificate-content')) {
+                scaleCertificateForScreen();
+            }
+        });
+
+        // --- EXTREME ANTI-FORGERY CANVAS RENDERER (V3 - ULTRA HD & LEGIBLE) ---
+        function drawSecureGradeCanvas() {
+            const imgEl = document.getElementById('secure-grade-image');
+            if (!imgEl) return;
+            
+            // Usamos un offscreen canvas para dibujar
+            const canvas = document.createElement('canvas');
+            
+            const grade = state.scoreData.grade.grade;
+            const certCode = state.certCode;
+            const studentName = state.student.name; 
+            
+            const initials = studentName.split(' ').filter(w => w.length > 0).map(n => n[0]).join('').toUpperCase();
+
+            // Configuración Ultra HD
+            const scale = 5; 
+            const cssWidth = 150; 
+            const cssHeight = 80; 
+            const w = cssWidth * scale; 
+            const h = cssHeight * scale; 
+            
+            canvas.width = w;
+            canvas.height = h;
+            
+            const ctx = canvas.getContext('2d');
+            
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+
+            let baseColor = '#0f172a'; 
+            let accentColor = '#64748b'; 
+            
+            if (grade === 'AD') { baseColor = '#15803d'; accentColor = '#22c55e'; } 
+            else if (grade === 'A') { baseColor = '#1d4ed8'; accentColor = '#3b82f6'; } 
+            else if (grade === 'B') { baseColor = '#a16207'; accentColor = '#eab308'; } 
+            else if (grade === 'C') { baseColor = '#b91c1c'; accentColor = '#ef4444'; } 
+
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. Dibujar el fondo de líneas (Guilloché)
+            ctx.lineWidth = 0.4 * scale;
+            ctx.globalAlpha = 0.2;
+            for (let i = 0; i < h; i += 3 * scale) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                for (let x = 0; x < w; x += 2 * scale) {
+                    const wave = Math.sin((x + i) * 0.02) * (4 * scale) + Math.cos(x * 0.01) * (2 * scale);
+                    ctx.lineTo(x, i + wave);
+                }
+                ctx.strokeStyle = (i % (6 * scale) === 0) ? baseColor : accentColor;
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1.0;
+
+            const textX = w / 2;
+            const textY = h / 2 + (2 * scale);
+            const fontSize = 65 * scale; 
+
+            // 2. Dibujar la sombra
+            ctx.font = `900 ${fontSize}px "Georgia", "Times New Roman", serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = 'rgba(0,0,0,0.15)';
+            ctx.fillText(grade, textX + (3 * scale), textY + (3 * scale));
+
+            // 3. Fondo blanco de la letra 
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(grade, textX, textY);
+
+            // 4. MÁSCARA INTELIGENTE 
+            const maskCanvas = document.createElement('canvas');
+            maskCanvas.width = w;
+            maskCanvas.height = h;
+            const mCtx = maskCanvas.getContext('2d');
+            
+            mCtx.font = `900 ${fontSize}px "Georgia", "Times New Roman", serif`;
+            mCtx.textAlign = 'center';
+            mCtx.textBaseline = 'middle';
+            mCtx.fillStyle = '#000000';
+            mCtx.fillText(grade, textX, textY); 
+
+            mCtx.globalCompositeOperation = 'source-in'; 
+            
+            mCtx.fillStyle = baseColor;
+            mCtx.font = `900 ${10 * scale}px monospace`; 
+            mCtx.translate(textX, textY);
+            mCtx.rotate(-0.05);
+            const microText = `${initials}-${certCode} • `;
+            const fullLine = microText.repeat(8);
+            for(let row = -10; row <= 10; row++) {
+                mCtx.fillText(fullLine, -w, row * (15 * scale)); 
+            }
+
+            ctx.drawImage(maskCanvas, 0, 0, w, h);
+
+            // 5. BORDE GRUESO Y NÍTIDO
+            ctx.lineWidth = 2.5 * scale; 
+            ctx.strokeStyle = baseColor;
+            ctx.strokeText(grade, textX, textY);
+
+            // 6. Security Borders
+            ctx.lineWidth = 1 * scale;
+            ctx.strokeStyle = baseColor;
+            ctx.globalAlpha = 0.6;
+            ctx.strokeRect(2 * scale, 2 * scale, w - (4 * scale), h - (4 * scale));
+            
+            ctx.setLineDash([2 * scale, 2 * scale]);
+            ctx.strokeRect(5 * scale, 5 * scale, w - (10 * scale), h - (10 * scale));
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 1.0;
+
+            // 7. Auth Checksum from state
+            ctx.font = `bold ${7.5 * scale}px monospace`;
+            ctx.fillStyle = baseColor;
+            ctx.textAlign = 'center';
+            ctx.fillText(state.scoreData.authCode, w / 2, h - (6 * scale));
+
+            // Export to Image Element
+            imgEl.src = canvas.toDataURL('image/png', 1.0);
+            imgEl.className = "mx-auto block";
+            imgEl.style.width = cssWidth + 'px';
+            imgEl.style.height = cssHeight + 'px';
+        }
+
+        // --- GOOGLE SHEETS INTEGRATION ---
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxkZW0KZJQN5LRuozTmM0ZwzSv46Drzi6jbv4Vj-3CrhnSz4ga-nz4qsFou8unDv1Fqng/exec';
+
+        function saveToGoogleSheet() {
+            // FIXED BUG: Removido el check de texto literal que provocaba que se abortara el envío
+            if (state.dataSaved || !GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === '') return;
+
+            const payload = {
+                timestamp: new Date().toLocaleString('es-PE'),
+                name: state.student.name,
+                cefrLevel: 'A1', // Modificado a A1
+                finalScore: state.scoreData.grade.grade,
+                rawScore: state.scoreData.rawScore, // Puntaje bruto añadido (ej: 40/40)
+                duration: state.scoreData.time,
+                gradeLevel: `${state.student.level} - ${state.student.section}`,
+                verificationId: state.certCode,
+                authCode: state.scoreData.authCode, // AuthCode generado del Canvas añadido
+                ipAddress: state.clientIp,
+                date: new Date().toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+            };
+
+            fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors', 
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify(payload)
+            }).then(() => {
+                state.dataSaved = true; 
+            }).catch(e => console.error('Error al guardar datos:', e));
+        }
+
+        function handlePrint() {
+            saveToGoogleSheet(); 
+            window.print();
+        }
+
+        // --- Generate PDF Logic ---
+        function downloadPDF() {
+            saveToGoogleSheet();
+
+            const btn = document.getElementById('pdf-btn');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 mr-2 animate-spin"></i> Generating PDF...';
+            lucide.createIcons();
+
+            const element = document.getElementById('certificate-content');
+            
+            element.style.transform = 'none';
+            window.scrollTo(0, 0);
+
+            const opt = {
+                margin:       0, 
+                filename:     `Certificate_${state.student.name.replace(/\s+/g, '_')}_A1.pdf`,
+                image:        { type: 'jpeg', quality: 1 },
+                html2canvas:  { 
+                    scale: 3, 
+                    useCORS: true, 
+                    scrollX: 0, 
+                    scrollY: 0, 
+                    x: 0, 
+                    y: 0,
+                    width: 794,
+                    height: 1123,
+                    windowWidth: 794, 
+                    windowHeight: 1123,
+                    letterRendering: true
+                }, 
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' } 
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                scaleCertificateForScreen();
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            });
+        }
+
+        // --- RENDER VIEWS ---
+        function renderRegistrationHTML() {
+            return `
+            <div class="flex items-center justify-center min-h-screen p-4">
+                <div class="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden">
+                    <div class="bg-slate-900 p-6 text-white text-center">
+                        <h1 class="text-2xl font-bold">English Proficiency Exam</h1>
+                        <p class="text-slate-400 mt-1">A1 Level Assessment</p>
+                    </div>
+                    
+                    <form onsubmit="startExam(event)" class="p-6 space-y-5">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1 flex items-center">
+                                <i data-lucide="user" class="w-4 h-4 mr-2"></i> Full Name
+                            </label>
+                            <input type="text" id="studentName" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" placeholder="Write your name similar to your DNI...">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1 flex items-center">
+                                <i data-lucide="school" class="w-4 h-4 mr-2"></i> Section
+                            </label>
+                            <select id="studentSection" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white">
+                                <option value="5A">5A</option>
+                                <option value="5B">5B</option>
+                                <option value="5C">5C</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1 flex items-center">
+                                <i data-lucide="graduation-cap" class="w-4 h-4 mr-2"></i> Level
+                            </label>
+                            <input type="text" readonly disabled class="w-full px-4 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed" value="Primaria">
+                        </div>
+
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg shadow-md transition-colors mt-4">
+                            Start Exam
+                        </button>
+                    </form>
+                </div>
+            </div>`;
+        }
+
+        function renderExamHTML() {
+            let questionsHTML = state.examQuestions.map((q, index) => {
+                const textFormatted = q.text.replace(/\n/g, '<br/>');
+                
+                let answerInputHTML = "";
+                
+                if (q.type === 'multiple-choice') {
+                    answerInputHTML = `<div class="space-y-3">` + q.options.map((opt, optIndex) => `
+                        <label class="option-label flex items-center p-3 border border-slate-200 rounded-lg cursor-pointer transition-all hover:bg-slate-50" data-qid="${q.id}" data-opt="${optIndex}">
+                            <input type="radio" name="question-${q.id}" class="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500">
+                            <span class="ml-3 text-slate-700 font-medium">${opt.text}</span>
+                        </label>
+                    `).join('') + `</div>`;
+                } else if (q.type === 'fill-in') {
+                    answerInputHTML = `
+                        <div class="mt-4">
+                            <input type="text" 
+                                class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all font-medium text-blue-800 bg-blue-50" 
+                                placeholder="Type your answer here..." 
+                                autocomplete="off"
+                                spellcheck="false"
+                                oncopy="return false" 
+                                onpaste="return false" 
+                                oncut="return false" 
+                                ondrop="return false"
+                                oncontextmenu="return false"
+                                oninput="handleFillInChange(${q.id}, this.value)">
+                        </div>
+                    `;
+                }
+
+                return `
+                <div id="q-container-${q.id}" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 transition-all hover:shadow-md">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="font-semibold text-slate-800 text-lg">
+                            <span class="text-blue-500 mr-2">${index + 1}.</span> 
+                            ${textFormatted}
+                        </h3>
+                        <button type="button" class="hint-btn p-2 rounded-full transition-colors bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-600 shrink-0 ml-4" title="Show Hint" data-qid="${q.id}">
+                            <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <div id="hint-${q.id}" class="hidden mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800 animate-fade-in">
+                        <strong>Hint:</strong> ${q.hint}
+                    </div>
+
+                    ${answerInputHTML}
+                </div>`;
+            }).join('');
+
+            return `
+            <div class="pb-20 relative">
+                <div class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm px-4 py-3 flex justify-between items-center">
+                    <div>
+                        <h2 class="font-bold text-slate-800 hidden sm:block">A1 English Assessment</h2>
+                        <p class="text-xs text-slate-500">${state.student.name} • ${state.student.section}</p>
+                    </div>
+                    <div class="text-sm font-bold text-slate-400">
+                        ${state.examQuestions.length} Questions
+                    </div>
+                </div>
+
+                <div class="max-w-3xl mx-auto mt-8 px-4 space-y-8">
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-8">
+                        <h3 class="font-bold text-blue-800">Instructions</h3>
+                        <p class="text-sm text-blue-700 mt-1">Select the option or type the exact word/phrase to complete the sentences. Focus on <strong>Used To</strong>.</p>
+                    </div>
+
+                    ${questionsHTML}
+
+                    <div class="pt-8 pb-12 flex justify-center">
+                        <button onclick="finishExam()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 px-12 rounded-full shadow-lg transition-transform transform hover:scale-105 flex items-center space-x-2">
+                            <i data-lucide="check-circle" class="w-6 h-6"></i>
+                            <span>Finish Exam</span>
+                        </button>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function attachExamListeners() {
+            document.querySelectorAll('.option-label').forEach(label => {
+                label.addEventListener('click', function(e) {
+                    if (e.target.tagName !== 'INPUT') {
+                        const radio = this.querySelector('input');
+                        radio.checked = true;
+                    }
+                    const qId = this.getAttribute('data-qid');
+                    const optIndex = this.getAttribute('data-opt');
+                    selectAnswer(qId, optIndex, this);
+                });
+            });
+
+            document.querySelectorAll('.hint-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const qId = this.getAttribute('data-qid');
+                    toggleHint(qId, this);
+                });
+            });
+        }
+
+        function showResults() {
+            const isAD = state.scoreData.grade.grade === 'AD';
+            if (isAD) startConfetti();
+
+            let errorsHTML = '';
+            if (state.scoreData.errors.length > 0) {
+                errorsHTML = `
+                <div class="bg-white rounded-2xl shadow-md p-8">
+                    <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center">
+                        <i data-lucide="x-circle" class="w-6 h-6 text-red-500 mr-2"></i> Detailed Error Summary
+                    </h2>
+                    <div class="space-y-6">
+                        ${state.scoreData.errors.map((err, idx) => `
+                        <div class="pb-6 border-b border-slate-100 last:border-0 last:pb-0">
+                            <p class="font-semibold text-slate-800 mb-3">${idx + 1}. ${err.question}</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-red-50 p-3 rounded-lg border border-red-100">
+                                    <span class="text-xs font-bold text-red-600 uppercase tracking-wider block mb-1">Your Answer:</span>
+                                    <span class="text-red-800 break-words">${err.yourAnswer}</span>
+                                </div>
+                                <div class="bg-green-50 p-3 rounded-lg border border-green-100">
+                                    <span class="text-xs font-bold text-green-600 uppercase tracking-wider block mb-1">Correct Answer:</span>
+                                    <span class="text-green-800 break-words">${err.correctAnswer}</span>
+                                </div>
+                            </div>
+                            <div class="mt-2 text-xs text-slate-400 font-medium bg-slate-50 inline-block px-2 py-1 rounded">
+                                Topic: ${err.topic}
+                            </div>
+                        </div>`).join('')}
+                    </div>
+                </div>`;
+            } else {
+                errorsHTML = `
+                <div class="bg-green-50 rounded-2xl border border-green-200 p-8 text-center text-green-800">
+                    <div class="flex justify-center mb-3"><i data-lucide="check-circle" class="w-12 h-12 text-green-500"></i></div>
+                    <h2 class="text-xl font-bold mb-1">Perfect Score!</h2>
+                    <p>You answered all questions correctly. Excellent command of B1 grammar and vocabulary.</p>
+                </div>`;
+            }
+
+            const headerHTML = `
+            <div class="bg-white rounded-2xl shadow-lg border-t-8 ${state.scoreData.grade.border} p-8 text-center">
+                ${isAD ? `<div class="mb-4 inline-block px-4 py-1 bg-yellow-100 text-yellow-800 rounded-full font-bold text-sm tracking-widest uppercase animate-bounce">🎉 Congratulations! Outstanding Achievement 🎉</div>` : ''}
+                <h1 class="text-3xl font-bold text-slate-800 mb-2">Exam Results</h1>
+                <p class="text-slate-500 mb-8">${state.student.name} • ${state.student.section} • Time: ${state.scoreData.time}</p>
+                
+                <div class="flex flex-col md:flex-row justify-center items-center gap-8 mb-8">
+                    <div class="text-center">
+                        <div class="text-7xl font-black ${state.scoreData.grade.color} mb-2">${state.scoreData.grade.grade}</div>
+                        <div class="px-4 py-1 rounded-full text-sm font-bold ${state.scoreData.grade.bg} ${state.scoreData.grade.color}">
+                            ${state.scoreData.grade.label}
+                        </div>
+                    </div>
+                    <div class="h-24 w-px bg-slate-200 hidden md:block"></div>
+                    <div class="flex gap-6">
+                        <div class="text-center">
+                            <div class="text-4xl font-bold text-green-500 mb-1">${state.scoreData.correct}</div>
+                            <div class="text-sm text-slate-500 font-medium">Correct</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-4xl font-bold text-red-500 mb-1">${state.scoreData.incorrect}</div>
+                            <div class="text-sm text-slate-500 font-medium">Incorrect</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-4 mt-8">
+                    <button onclick="resetApp()" class="flex items-center justify-center px-6 py-3 border-2 border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-5 h-5 mr-2"></i> Retake Exam
+                    </button>
+                    <button onclick="showCertificate()" class="flex items-center justify-center px-6 py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 shadow-md transition-colors">
+                        <i data-lucide="file-text" class="w-5 h-5 mr-2"></i> Issue Certificate
+                    </button>
+                </div>
+            </div>`;
+
+            document.getElementById('app').innerHTML = `<div class="py-10 px-4 relative overflow-hidden"><div class="max-w-4xl mx-auto space-y-6">${headerHTML}${errorsHTML}</div></div>`;
+            window.scrollTo(0, 0);
+            lucide.createIcons();
+        }
+
+        function renderCertificateHTML() {
+            return `
+            <div class="min-h-screen bg-slate-200 flex flex-col items-center justify-start py-8 print:p-0 print:bg-white overflow-hidden">
+                
+                <div class="mb-6 flex gap-4 print:hidden z-20">
+                    <button onclick="showResults()" class="px-4 py-2 bg-white text-slate-700 font-semibold flex items-center rounded shadow hover:bg-slate-50 transition">
+                        <i data-lucide="arrow-left" class="w-4 h-4 mr-2"></i> Back
+                    </button>
+                    <button onclick="handlePrint()" class="px-4 py-2 bg-blue-600 text-white font-semibold flex items-center rounded shadow hover:bg-blue-700 transition">
+                        <i data-lucide="printer" class="w-4 h-4 mr-2"></i> Print Certificate
+                    </button>
+                    <button id="pdf-btn" onclick="downloadPDF()" class="px-4 py-2 bg-red-600 text-white font-semibold flex items-center rounded shadow hover:bg-red-700 transition">
+                        <i data-lucide="download" class="w-4 h-4 mr-2"></i> Download PDF
+                    </button>
+                </div>
+
+                <div class="cert-wrapper w-full flex justify-center print:block print:w-full print:h-auto">
+                    
+                    <div id="certificate-content" class="bg-white shadow-2xl relative shrink-0 overflow-hidden" style="width: 794px; height: 1123px;">
+                        
+                        <div class="w-full h-full border-[12px] border-double border-slate-800 p-10 flex flex-col relative bg-[#faf9f6] box-border">
+                            
+                            <div class="absolute inset-0 opacity-5 pointer-events-none flex items-center justify-center overflow-hidden z-0">
+                                <i data-lucide="award" class="w-[600px] h-[600px] text-slate-900"></i>
+                            </div>
+
+                            <div class="relative z-10 flex flex-col h-full">
+                                
+                                <div class="text-center shrink-0 pt-12">
+                                    <h1 class="text-5xl font-serif font-bold text-slate-900 tracking-widest uppercase mb-4 leading-tight">
+                                        Certificate of<br>Excellence
+                                    </h1>
+                                    <p class="text-xl font-serif text-slate-600 italic">
+                                        English Proficiency Assessment
+                                    </p>
+                                </div>
+
+                                <div class="text-center flex-1 flex flex-col justify-center py-6">
+                                    <p class="text-slate-500 uppercase tracking-widest text-sm mb-4">This is to certify that</p>
+                                    
+                                    <div id="cert-name-container" class="w-full max-w-[650px] mx-auto px-4 mb-8 border-b-2 border-slate-300 pb-2 overflow-hidden flex justify-center items-end" style="height: 80px;">
+                                        <h2 id="cert-student-name" class="font-serif font-bold text-slate-900 m-0 p-0 whitespace-nowrap" style="line-height: 1;">
+                                            ${state.student.name}
+                                        </h2>
+                                    </div>
+
+                                    <p class="text-slate-600 text-lg max-w-2xl mx-auto leading-relaxed font-serif px-6">
+                                        has successfully completed the comprehensive English examination demonstrating proficiency in A1 grammar and vocabulary, specifically <span class="font-semibold text-slate-800">Used To</span>.
+                                    </p>
+                                    
+                                    <div class="grid grid-cols-2 gap-x-8 gap-y-6 mt-12 max-w-[600px] mx-auto w-full">
+                                        <div class="bg-white p-5 rounded border border-slate-200 shadow-sm flex flex-col items-center justify-center">
+                                            <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">CEFR Level</p>
+                                            <p class="text-3xl font-bold text-slate-800">A1</p>
+                                        </div>
+                                        <div class="bg-white p-4 rounded border border-slate-200 shadow-sm flex flex-col items-center justify-center">
+                                            <p class="text-xs text-slate-500 uppercase tracking-wider mb-2">Final Score</p>
+                                            <img id="secure-grade-image" alt="Security Seal" />
+                                        </div>
+                                        <div class="bg-white p-4 rounded border border-slate-200 shadow-sm flex flex-col items-center justify-center">
+                                            <p class="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Time & Score</p>
+                                            <p class="text-2xl font-bold text-slate-800">${state.scoreData.time}</p>
+                                            <p class="text-sm font-bold text-blue-600 mt-1">${state.scoreData.rawScore} Points</p>
+                                        </div>
+                                        <div class="bg-white p-5 rounded border border-slate-200 shadow-sm flex flex-col items-center justify-center">
+                                            <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">Grade Level</p>
+                                            <p class="text-xl font-bold text-slate-800">${state.student.level}<br><span class="text-sm">${state.student.section}</span></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="shrink-0 flex justify-between items-end px-8 pb-6">
+                                    <div class="flex flex-col items-center gap-4">
+                                        <div class="w-24 h-24 rounded-full border-4 border-slate-800 flex items-center justify-center relative bg-white">
+                                            <i data-lucide="shield-check" class="w-10 h-10 text-slate-800"></i>
+                                            <svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full animate-spin-slow">
+                                                <path id="curve" d="M 50, 50 m -38, 0 a 38,38 0 1,1 76,0 a 38,38 0 1,1 -76,0" fill="transparent" />
+                                                <text class="text-[10px] font-bold uppercase tracking-widest" fill="#1e293b">
+                                                    <textPath href="#curve" startOffset="50%" text-anchor="middle"> • Official Certified • High Standards</textPath>
+                                                </text>
+                                            </svg>
+                                        </div>
+                                        <div class="text-[11px] text-black font-mono font-bold leading-relaxed antialiased text-center">
+                                            <p>VERIFICATION ID: ${state.certCode}</p>
+                                            <p>IP ADDR: ${state.clientIp}</p>
+                                            <p>DATE: ${new Date().toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-center w-56 pb-2">
+                                        <div class="w-full border-b border-slate-800 mb-2 h-10"></div>
+                                        <p class="font-serif text-slate-700 text-lg">Exam Supervisor</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        // --- CONFETTI LOGIC ---
+        let confettiRAF;
+        function startConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.classList.remove('hidden');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const colors = ['#22c55e', '#3b82f6', '#eab308', '#ec4899', '#a855f7'];
+
+            for (let i = 0; i < 150; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    size: Math.random() * 8 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: Math.random() * 3 + 2,
+                    angle: Math.random() * 360,
+                    spin: Math.random() * 0.2 - 0.1
+                });
+            }
+
+            function renderConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach((p) => {
+                    p.y += p.speed;
+                    p.angle += p.spin;
+                    if (p.y > canvas.height) {
+                        p.y = -10;
+                        p.x = Math.random() * canvas.width;
+                    }
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                    ctx.restore();
+                });
+                confettiRAF = requestAnimationFrame(renderConfetti);
+            }
+            renderConfetti();
+        }
+
+        function stopConfetti() {
+            if (confettiRAF) cancelAnimationFrame(confettiRAF);
+            const canvas = document.getElementById('confetti-canvas');
+            if (canvas) canvas.classList.add('hidden');
+        }
+
+        // --- INITIALIZE APP ---
+        document.getElementById('app').innerHTML = renderRegistrationHTML();
+        lucide.createIcons();
+
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            if(canvas && !canvas.classList.contains('hidden')){
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+        });
+    </script>
+</body>
+</html>
